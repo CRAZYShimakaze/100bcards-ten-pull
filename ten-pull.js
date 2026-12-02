@@ -19,6 +19,21 @@
       #basicTenPull:focus-visible { outline:2px solid #c6b2ff; outline-offset:3px; }
       #basicTenPullStatus { margin:5px 0 0; max-width:320px; font-size:11px; color:#c7bedb; }
       #basicTenPullStatus:empty { display:none; }
+      .card-stage.ten-pull-reveal .card.reveal-0 .card-body {
+        animation:ten-pull-flip .6s cubic-bezier(.25,.8,.25,1) backwards,sway 9s .6s ease-in-out infinite;
+      }
+      .card-stage.ten-pull-reveal .card.reveal-4 .card-body {
+        animation:ten-pull-ur-arrive 1.1s cubic-bezier(.16,.8,.2,1) backwards,sway 9s 1.1s ease-in-out infinite;
+      }
+      @keyframes ten-pull-flip {
+        from { transform:translateY(26px) rotateY(-180deg) scale(.96); }
+        to { transform:rotateY(0deg); }
+      }
+      @keyframes ten-pull-ur-arrive {
+        0% { opacity:0; transform:translateY(40px) scale(.55) rotateX(18deg) rotateY(-180deg); }
+        60% { opacity:1; }
+        100% { transform:none; }
+      }
     `;
     document.head.append(style);
     const controls = document.createElement('div');
@@ -32,6 +47,23 @@
     status.setAttribute('role', 'status');
     controls.append(button, status);
     document.getElementById('trayWrap').before(controls);
+
+    const originalRenderPerson = renderPerson;
+    renderPerson = function (person, source, animate = false) {
+      originalRenderPerson(person, source, animate);
+      if (source !== 'home' || revealTotal <= 1 || !animate || motion.matches) return;
+      cardStage.classList.add('ten-pull-reveal');
+      // N cards originally have neither a flip nor a back. Add the missing back
+      // to the newly created body so consecutive N cards each start a fresh flip.
+      const body = card.querySelector('.card-body');
+      if (!body.querySelector('.card-back')) {
+        const back = document.createElement('div');
+        back.className = 'card-back';
+        back.setAttribute('aria-hidden', 'true');
+        body.insertBefore(back, body.querySelector('.card-inner'));
+        prepareCardBackArt();
+      }
+    };
 
     let busy = false;
     let displayedCount = null;

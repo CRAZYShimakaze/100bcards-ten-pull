@@ -1,0 +1,121 @@
+{
+  "html_sha256": "f2e120b09299946334171127c30057013a755f6e7e3dcb97f7e80beb4ce515bc",
+  "passed": [
+    {
+      "case": "mobile",
+      "cards": [
+        {
+          "name": "ten-pull-flip",
+          "progress": "1 / 10",
+          "back": true
+        },
+        {
+          "name": "ten-pull-flip",
+          "progress": "2 / 10",
+          "back": true
+        },
+        {
+          "name": "soft-flip",
+          "progress": "3 / 10",
+          "back": true
+        },
+        {
+          "name": "float-spin",
+          "progress": "4 / 10",
+          "back": true
+        },
+        {
+          "name": "bloom-spin",
+          "progress": "5 / 10",
+          "back": true
+        },
+        {
+          "name": "ten-pull-ur-arrive",
+          "progress": "6 / 10",
+          "back": true
+        },
+        {
+          "name": "ten-pull-flip",
+          "progress": "7 / 10",
+          "back": true
+        },
+        {
+          "name": "ten-pull-flip",
+          "progress": "8 / 10",
+          "back": true
+        },
+        {
+          "name": "ten-pull-flip",
+          "progress": "9 / 10",
+          "back": true
+        },
+        {
+          "name": "ten-pull-flip",
+          "progress": "10 / 10",
+          "back": true
+        }
+      ]
+    },
+    {
+      "case": "desktop",
+      "cards": [
+        {
+          "name": "ten-pull-flip",
+          "progress": "1 / 10",
+          "back": true
+        },
+        {
+          "name": "ten-pull-flip",
+          "progress": "2 / 10",
+          "back": true
+        },
+        {
+          "name": "soft-flip",
+          "progress": "3 / 10",
+          "back": true
+        },
+        {
+          "name": "float-spin",
+          "progress": "4 / 10",
+          "back": true
+        },
+        {
+          "name": "bloom-spin",
+          "progress": "5 / 10",
+          "back": true
+        },
+        {
+          "name": "ten-pull-ur-arrive",
+          "progress": "6 / 10",
+          "back": true
+        },
+        {
+          "name": "ten-pull-flip",
+          "progress": "7 / 10",
+          "back": true
+        },
+        {
+          "name": "ten-pull-flip",
+          "progress": "8 / 10",
+          "back": true
+        },
+        {
+          "name": "ten-pull-flip",
+          "progress": "9 / 10",
+          "back": true
+        },
+        {
+          "name": "ten-pull-flip",
+          "progress": "10 / 10",
+          "back": true
+        }
+      ]
+    },
+    {
+      "case": "reduced motion respected"
+    },
+    {
+      "case": "single-card reveal unchanged"
+    }
+  ]
+}
