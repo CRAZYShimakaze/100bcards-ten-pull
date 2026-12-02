@@ -1,0 +1,7 @@
+{
+  "passed": [
+    "userscript",
+    "local HTML",
+    "fetch failure fallback"
+  ]
+}

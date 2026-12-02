@@ -1,0 +1,11 @@
+{
+  "passed": [
+    "mobile: ten cards, exact cost, duplicate click blocked, ten result pages",
+    "insufficient inventory: no mutation even with a synthetic click",
+    "desktop: surplus packs and previously predrawn single card preserved",
+    "reload without userscript: original game restores all ten predetermined cards",
+    "backup storage failure: inventory and saved progress preserved",
+    "conversion render failure: in-memory and persisted inventory rolled back",
+    "original single-pack opening remains functional"
+  ]
+}
