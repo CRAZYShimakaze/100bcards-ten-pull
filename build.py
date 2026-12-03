@@ -14,7 +14,7 @@ parser = argparse.ArgumentParser()
 parser.add_argument('original_html', type=Path)
 parser.add_argument('--site-url')
 args = parser.parse_args()
-extension = (root / "ten-pull.js").read_text()
+extension = (root / "power-saving.js").read_text() + '\n' + (root / "ten-pull.js").read_text()
 original = args.original_html.read_text()
 pattern = re.compile(r"(<script\b[^>]*>)([\s\S]*?)(</script\s*>)", re.I)
 
