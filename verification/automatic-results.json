@@ -1,0 +1,80 @@
+{
+  "html_sha256": "c23d78aa149c1df1a65018962c92baa6ede140a2bf6d8f7b691d55f6c210f08e",
+  "passed": [
+    {
+      "case": "mobile",
+      "automatic_cards": 10,
+      "summary_cards": 10,
+      "flips": [
+        {
+          "progress": "1 / 10",
+          "name": "ten-pull-flip",
+          "back": true
+        },
+        {
+          "progress": "2 / 10",
+          "name": "soft-flip",
+          "back": true
+        },
+        {
+          "progress": "3 / 10",
+          "name": "ten-pull-flip",
+          "back": true
+        },
+        {
+          "progress": "4 / 10",
+          "name": "soft-flip",
+          "back": true
+        },
+        {
+          "progress": "5 / 10",
+          "name": "ten-pull-flip",
+          "back": true
+        },
+        {
+          "progress": "6 / 10",
+          "name": "soft-flip",
+          "back": true
+        },
+        {
+          "progress": "7 / 10",
+          "name": "soft-flip",
+          "back": true
+        },
+        {
+          "progress": "8 / 10",
+          "name": "soft-flip",
+          "back": true
+        },
+        {
+          "progress": "9 / 10",
+          "name": "ten-pull-flip",
+          "back": true
+        },
+        {
+          "progress": "10 / 10",
+          "name": "ten-pull-flip",
+          "back": true
+        }
+      ],
+      "dialog_and_background_pause": true,
+      "reload_preserved": true
+    },
+    {
+      "case": "desktop",
+      "automatic_cards": 10,
+      "summary_cards": 10,
+      "flips": [],
+      "dialog_and_background_pause": false,
+      "reload_preserved": true
+    },
+    {
+      "case": "base:1",
+      "manual_flow_preserved": true
+    },
+    {
+      "case": "asia:10",
+      "manual_flow_preserved": true
+    }
+  ]
+}

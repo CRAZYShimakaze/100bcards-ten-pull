@@ -100,6 +100,8 @@ with sync_playwright() as playwright:
         if shown == 1:
             page.screenshot(path=str(output / "mobile-ten-pull.png"), full_page=True)
         page.locator("#againButton").click()
+    page.wait_for_selector('#tenPullSummary:visible')
+    page.locator('#tenPullSummaryDone').click()
     page.wait_for_function("screen === 'home'")
     assert page.locator("#basicTenPull").is_disabled()
     finish_case(context, errors, "mobile: ten cards, exact cost, duplicate click blocked, ten result pages")

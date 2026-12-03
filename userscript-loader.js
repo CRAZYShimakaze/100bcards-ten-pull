@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         100bcards 普通包十连开
 // @namespace    local.100bcards.ten-pull
-// @version      1.0.3
+// @version      1.0.4
 // @description  消耗十个现有基础包，使用原站的十张开包流程。
 // @match        https://100bcards.com/
 // @run-at       document-start

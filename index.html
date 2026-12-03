@@ -14042,125 +14042,6 @@ fitDock();
 window.requestIdleCallback?.(prepareCardBackArt);
 
 
-(function installPowerSaving() {
-  if (document.documentElement.dataset.cardPowerSaving) return;
-  document.documentElement.dataset.cardPowerSaving = '1';
-
-  // Render once when idle; retain continuous frames for tearing and settling.
-  const originalPackFrame = packFrame;
-  packFrame = function packFrame(now) {
-    if (screen !== 'home' || document.hidden) {
-      pack3d.raf = 0;
-      return;
-    }
-    const interacting = grip || progress > 0 || opening || swapping;
-    const settling = now - pack3d.active < 900 && (pack3d.spin > .001 || pack3d.face > .01);
-    const moving = interacting || settling || motes.length;
-    if (!moving) {
-      pack3d.spin = 0;
-      pack3d.face = 0;
-      pack3d.drawn = -Infinity;
-    }
-    originalPackFrame(now);
-    if (!moving && pack3d.raf) {
-      cancelAnimationFrame(pack3d.raf);
-      pack3d.raf = 0;
-    }
-  };
-  if (pack3d.raf) cancelAnimationFrame(pack3d.raf);
-  pack3d.raf = 0;
-
-  // The original main pack used DPR 2 even on phones. Use its existing budget.
-  sizePack3d = function sizePack3d() {
-    if (!pack3d.ok) return;
-    const canvas = pack3d.canvas;
-    const dpr = renderDpr();
-    const width = Math.round(canvas.clientWidth * dpr);
-    const height = Math.round(canvas.clientHeight * dpr);
-    if (width && height && (canvas.width !== width || canvas.height !== height)) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-  };
-
-  // Particle lifetime uses elapsed time, so fewer frames do not slow ceremonies.
-  const originalFxLoop = fxLoop;
-  fxLoop = function fxLoop(now) {
-    fxRaf = 0;
-    if (mobileRender && !document.hidden && now - fxLast < 50) {
-      fxRaf = requestAnimationFrame(fxLoop);
-      return;
-    }
-    originalFxLoop(now);
-  };
-
-  let managedPixelTimer = 0;
-  function syncPortraitTimer() {
-    const wanted = !document.hidden && !motion.matches && pxLive.size &&
-      (screen === 'binder' || screen === 'result' && ctaRow.classList.contains('waiting'));
-    if (!wanted || pxTimer !== managedPixelTimer) {
-      if (pxTimer) clearInterval(pxTimer);
-      if (managedPixelTimer && managedPixelTimer !== pxTimer) clearInterval(managedPixelTimer);
-      pxTimer = managedPixelTimer = 0;
-    }
-    if (wanted && !pxTimer) {
-      pxTimer = managedPixelTimer = setInterval(pxTick, mobileRender ? 500 : 250);
-    }
-  }
-  const originalPortrait = portrait;
-  portrait = function portrait(canvas, person) {
-    originalPortrait(canvas, person);
-    syncPortraitTimer();
-  };
-
-  const pausedAnimations = new Set();
-  function syncPowerSaving() {
-    syncPortraitTimer();
-    if (typeof document.getAnimations !== 'function') return;
-    const active = !document.hidden && (opening || grip || progress > 0 || swapping ||
-      chestBusy || screen === 'result' && ctaRow.classList.contains('waiting'));
-    const animations = document.getAnimations();
-    const current = new Set(animations);
-    for (const animation of pausedAnimations) {
-      if (!current.has(animation)) pausedAnimations.delete(animation);
-    }
-    for (const animation of animations) {
-      if (animation.effect?.getTiming().iterations !== Infinity) continue;
-      if (active) {
-        if (pausedAnimations.delete(animation)) animation.play();
-      } else if (animation.playState === 'running' || animation.playState === 'pending') {
-        animation.pause();
-        pausedAnimations.add(animation);
-      }
-    }
-  }
-  let syncTimer = 0;
-  function schedulePowerSync() {
-    if (syncTimer) return;
-    syncTimer = setTimeout(() => {
-      syncTimer = 0;
-      syncPowerSaving();
-    }, 50);
-  }
-  // Observe UI transitions, never per-frame style updates or canvas pixels.
-  const observer = new MutationObserver(schedulePowerSync);
-  observer.observe(document.body, {
-    subtree: true, childList: true, attributes: true,
-    attributeFilter: ['class', 'hidden'],
-  });
-  document.addEventListener('animationstart', schedulePowerSync);
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && pack3d.raf) {
-      cancelAnimationFrame(pack3d.raf);
-      pack3d.raf = 0;
-    }
-    syncPowerSaving();
-  });
-  motion.addEventListener?.('change', schedulePowerSync);
-  syncPowerSaving();
-  wakePack();
-})();
-
 (function installBasicTenPull() {
     if (!document.getElementById('homeView') || document.getElementById('basicTenPull')) return;
     // This extension runs inside the original game's closure.
@@ -14197,6 +14078,16 @@ window.requestIdleCallback?.(prepareCardBackArt);
         60% { opacity:1; }
         100% { transform:none; }
       }
+      #tenPullAutoHint { margin:0 0 8px; text-align:center; font-size:12px; color:#7a7080; }
+      #resultView.ten-pull-summary-mode { width:min(100%,420px); }
+      #resultView.ten-pull-summary-mode > :not(#tenPullSummary) { display:none; }
+      #tenPullSummary { padding:8px 10px 20px; }
+      #tenPullSummary h2,#tenPullSummary p { text-align:center; }
+      #tenPullSummary p { margin:8px 0 16px; font-size:12px; color:#7a7080; }
+      #tenPullSummary .binder-card { animation:none; }
+      #tenPullSummary .binder-meta { padding-right:9px; }
+      #tenPullSummary .summary-grade { position:absolute; top:10px; right:10px; font-size:10px; }
+      #tenPullSummaryDone { display:block; width:100%; margin-top:22px; }
     `;
     document.head.append(style);
     const controls = document.createElement('div');
@@ -14211,22 +14102,139 @@ window.requestIdleCallback?.(prepareCardBackArt);
     controls.append(button, status);
     document.getElementById('trayWrap').before(controls);
 
+    const autoHint = document.createElement('p');
+    autoHint.id = 'tenPullAutoHint';
+    autoHint.textContent = '正在自动展示全部卡片…';
+    autoHint.hidden = true;
+    cardStage.before(autoHint);
+    const summary = document.createElement('section');
+    summary.id = 'tenPullSummary';
+    summary.hidden = true;
+    views.result.append(summary);
+    let autoSession = null;
+    let autoTimer = 0;
+    let viewingSummaryCard = false;
+    function clearAutoTimer() {
+      clearTimeout(autoTimer);
+      autoTimer = 0;
+    }
+    function stopAutomaticReveal() {
+      clearAutoTimer();
+      autoSession = null;
+      viewingSummaryCard = false;
+      autoHint.hidden = true;
+      summary.hidden = true;
+      summary.replaceChildren();
+      views.result.classList.remove('ten-pull-summary-mode');
+    }
+    function showSummary() {
+      if (!autoSession) return;
+      clearAutoTimer();
+      endCeremony();
+      viewingSummaryCard = false;
+      autoHint.hidden = true;
+      views.result.classList.add('ten-pull-summary-mode');
+      summary.innerHTML = `<h2 id="tenPullSummaryTitle" tabindex="-1">十连结果</h2>
+        <p>点击卡片查看详情</p><div class="binder-list">${autoSession.people.map((person, index) => {
+          const grade = RARITIES[person.tier].key;
+          return `<article class="binder-card rarity-frame ${grade}" style="--i:${index}">
+            <button type="button" class="binder-open" data-summary-index="${index}" aria-label="查看${safe(nameOf(person))}">
+              <span class="thumb"><canvas aria-hidden="true"></canvas></span>
+              <span class="binder-meta"><strong>${safe(nameOf(person))}</strong><small>${safe(person.place)} · ${person.score} 分</small></span>
+              <span class="rarity summary-grade ${grade}">${grade}</span>
+            </button></article>`;
+        }).join('')}</div><button type="button" class="primary" id="tenPullSummaryDone">返回开包</button>`;
+      summary.hidden = false;
+      summary.querySelectorAll('canvas').forEach((canvas, index) => portrait(canvas, autoSession.people[index]));
+      if (LANG !== 'zh') trNode(summary);
+      window.scrollTo(0, 0);
+      summary.querySelector('h2').focus({preventScroll:true});
+    }
+    function scheduleAutomaticReveal(delay = 600) {
+      clearAutoTimer();
+      const active = autoSession && !viewingSummaryCard && summary.hidden &&
+        screen === 'result' && resultSource === 'home';
+      autoHint.hidden = !active;
+      if (!active || document.hidden || dialog.open) return;
+      autoTimer = setTimeout(() => {
+        autoTimer = 0;
+        if (!autoSession || viewingSummaryCard || !summary.hidden || screen !== 'result' ||
+            resultSource !== 'home' || document.hidden || dialog.open) return;
+        if (!canAdvanceResult()) { scheduleAutomaticReveal(200); return; }
+        if (revealQueue.length) {
+          advanceResult().catch(error => console.warn('[100bcards 十连开] 自动展示中断', error));
+        } else showSummary();
+      }, delay);
+    }
+
+    const originalShow = show;
+    show = function (target) {
+      if (target !== 'result') stopAutomaticReveal();
+      return originalShow(target);
+    };
+    const originalFinishPack = finishPack;
+    finishPack = function () {
+      const key = save.pending?.pack ?? save.currentPack;
+      const first = pending;
+      const draws = save.draws;
+      const result = originalFinishPack();
+      if (key === 'base:10' && save.draws === draws + 1) {
+        stopAutomaticReveal();
+        autoSession = {people:[first, ...revealQueue]};
+      }
+      return result;
+    };
+
     const originalRenderPerson = renderPerson;
     renderPerson = function (person, source, animate = false) {
+      clearAutoTimer();
+      summary.hidden = true;
+      views.result.classList.remove('ten-pull-summary-mode');
       originalRenderPerson(person, source, animate);
-      if (source !== 'home' || revealTotal <= 1 || !animate || motion.matches) return;
-      cardStage.classList.add('ten-pull-reveal');
-      // N cards originally have neither a flip nor a back. Add the missing back
-      // to the newly created body so consecutive N cards each start a fresh flip.
-      const body = card.querySelector('.card-body');
-      if (!body.querySelector('.card-back')) {
-        const back = document.createElement('div');
-        back.className = 'card-back';
-        back.setAttribute('aria-hidden', 'true');
-        body.insertBefore(back, body.querySelector('.card-inner'));
-        prepareCardBackArt();
+      if (viewingSummaryCard && source === 'binder') byId('resultBackLabel').textContent = '返回总览';
+      if (autoSession && source === 'home' && !revealQueue.length) byId('againLabel').textContent = '查看全部';
+      if (source === 'home' && revealTotal > 1 && animate && !motion.matches) {
+        cardStage.classList.add('ten-pull-reveal');
+        // N cards originally have neither a flip nor a back. Add the missing back
+        // to the newly created body so consecutive N cards each start a fresh flip.
+        const body = card.querySelector('.card-body');
+        if (!body.querySelector('.card-back')) {
+          const back = document.createElement('div');
+          back.className = 'card-back';
+          back.setAttribute('aria-hidden', 'true');
+          body.insertBefore(back, body.querySelector('.card-inner'));
+          prepareCardBackArt();
+        }
       }
+      scheduleAutomaticReveal(motion.matches ? 800 : REVEAL_DONE[person.tier] + 600);
     };
+    summary.addEventListener('click', event => {
+      if (event.target.closest('#tenPullSummaryDone')) { prepareNext(); return; }
+      const entry = event.target.closest('[data-summary-index]');
+      if (!entry || !autoSession) return;
+      viewingSummaryCard = true;
+      renderPerson(autoSession.people[Number(entry.dataset.summaryIndex)], 'binder');
+    });
+    byId('resultBack').addEventListener('click', event => {
+      if (!viewingSummaryCard || !autoSession) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      showSummary();
+    }, true);
+    byId('againButton').addEventListener('click', event => {
+      if (!autoSession || !summary.hidden || resultSource !== 'home' || revealQueue.length || !canAdvanceResult()) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      showSummary();
+    }, true);
+    new MutationObserver(() => {
+      if (dialog.open) clearAutoTimer();
+      else scheduleAutomaticReveal();
+    }).observe(dialog, {attributes:true, attributeFilter:['open']});
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearAutoTimer();
+      else scheduleAutomaticReveal();
+    });
 
     let busy = false;
     let displayedCount = null;
